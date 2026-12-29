@@ -5230,7 +5230,7 @@ export class Run<
       }
       return Promise.all(inputData.map(item => this._validateTimetravelInputData(item, step)));
     }
-    if (!inputData) {
+    if (inputData === undefined) {
       return inputData;
     }
     return this._validateTimetravelInputData(inputData, step);
