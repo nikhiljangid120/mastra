@@ -595,18 +595,27 @@ export const createTimeTravelExecutionParams = (params: {
 
     const prevStep = graph.steps[index - 1]!;
     let stepPayload = undefined;
+    let hasStepPayload = false;
     let callerOverridesStepPayload = inputData !== undefined;
     if (prevStep) {
       const prevStepIds = getStepIds(prevStep);
       callerOverridesStepPayload ||= prevStepIds.some(stepId => context?.[stepId]?.output !== undefined);
       if (prevStepIds.length > 0) {
         if (prevStepIds.length === 1) {
-          stepPayload = (stepResults?.[prevStepIds[0]!] as any)?.output ?? {};
+          const prevResult = stepResults?.[prevStepIds[0]!] as any;
+          if (prevResult && 'output' in prevResult) {
+            stepPayload = prevResult.output;
+            hasStepPayload = true;
+          } else {
+            stepPayload = {};
+          }
         } else {
           stepPayload = prevStepIds.reduce<Record<string, any>>((acc, stepId) => {
-            acc[stepId] = (stepResults?.[stepId] as any)?.output ?? {};
+            const prevResult = stepResults?.[stepId] as any;
+            acc[stepId] = prevResult && 'output' in prevResult ? prevResult.output : {};
             return acc;
           }, {});
+          hasStepPayload = true;
         }
       }
     }
@@ -702,9 +711,21 @@ export const createTimeTravelExecutionParams = (params: {
             ? firstEntryInput
             : replaysRecordedPayload
               ? snapshotContext[stepId].payload
-              : (context?.[stepId]?.payload ?? stepPayload ?? snapshotContext[stepId]?.payload ?? {}),
+              : context?.[stepId] && 'payload' in context[stepId]
+                ? context[stepId].payload
+                : hasStepPayload
+                  ? stepPayload
+                  : snapshotContext[stepId] && 'payload' in snapshotContext[stepId]
+                    ? snapshotContext[stepId].payload
+                    : {},
         output: isCompleteStatus
-          ? (context?.[stepId]?.output ?? stepOutput ?? snapshotContext[stepId]?.output ?? {})
+          ? context?.[stepId] && 'output' in context[stepId]
+            ? context[stepId].output
+            : stepOutput !== undefined
+              ? stepOutput
+              : snapshotContext[stepId] && 'output' in snapshotContext[stepId]
+                ? snapshotContext[stepId].output
+                : {}
           : undefined,
         resumePayload: stepContext?.resumePayload,
         suspendPayload: withSettledForeachRecords(stepContext?.suspendPayload, stepContext?.output),
