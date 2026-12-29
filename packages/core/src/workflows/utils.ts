@@ -635,7 +635,7 @@ export const createTimeTravelExecutionParams = (params: {
       const nextStepIds = getStepIds(nextStep);
       if (
         nextStepIds.length > 0 &&
-        inputData &&
+        inputData !== undefined &&
         nextStepIds.includes(firstStepId) &&
         steps.length === 1 //steps being greater than 1 means it's travelling to step in a nested workflow
         //if it's a nested wokrflow step, the step being resumed in the nested workflow might not be the first step in it,
