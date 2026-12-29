@@ -133,7 +133,7 @@ export async function validateStepSuspendData({
   step: Partial<Pick<Step<string, any, any>, 'suspendSchema'>>;
   validateInputs: boolean;
 }) {
-  if (!suspendData) {
+  if (suspendData === undefined) {
     return { suspendData: undefined, validationError: undefined };
   }
 
